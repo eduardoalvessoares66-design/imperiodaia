@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Império da IA · Você escreve o pedido, o agente edita o vídeo</title>
+<meta name="description" content="Monte no seu Windows um agente de IA que roteiriza, narra, busca imagens, monta e legenda o vídeo. 20 aulas, 76 pedidos prontos, Tutor IA 24h. R$ 87,00.">
+<meta property="og:title" content="Império da IA · O agente edita. Você dirige.">
+<meta property="og:description" content="20 aulas, 76 pedidos prontos e Tutor IA 24h. R$ 87,00, pagamento único, garantia de 7 dias.">
+<meta property="og:image" content="media/og.jpg">
+<meta name="theme-color" content="#05040a">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Instrument+Serif:ital@1&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05040a; --ink:#f3f0ff; --mute:#a59fc0; --dim:#6d6788;
+  --v:#8b5cf6; --v2:#c4b5fd; --v3:#5b21b6; --gold:#f5c76b; --ok:#34d399;
+  --line:rgba(196,181,253,.14); --card:rgba(18,14,32,.62);
+  --r:22px; --ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.6 Manrope,system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+img,video{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--v);color:#fff}
+
+/* ---------- fixed 3D stage ---------- */
+#stage{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 80% at 50% 40%,transparent 40%,rgba(5,4,10,.85) 100%)}
+.grain{position:fixed;inset:-50%;z-index:2;pointer-events:none;opacity:.06;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 1.2s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}50%{transform:translate(-3%,2%)}100%{transform:translate(2%,-3%)}}
+main,header,footer{position:relative;z-index:3}
+
+.wrap{width:min(1180px,100% - 40px);margin-inline:auto}
+.mono{font:500 12px/1 "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--v2)}
+.serif{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;letter-spacing:0}
+h1,h2,h3{font-family:Unbounded,sans-serif;font-weight:800;letter-spacing:-.03em;line-height:1.02}
+h2{font-size:clamp(34px,5.4vw,72px)}
+h2 .serif,h1 .serif{font-size:1.12em;background:linear-gradient(100deg,var(--v2),#fff 40%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent;padding:.06em .1em .22em 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.lead{color:var(--mute);font-size:clamp(16px,1.5vw,19px);max-width:56ch}
+section{padding:clamp(90px,13vw,170px) 0}
+.sec-head{display:grid;gap:18px;margin-bottom:clamp(40px,6vw,72px)}
+
+/* ---------- header ---------- */
+header{position:fixed;top:0;left:0;right:0;z-index:20;transition:background .4s,backdrop-filter .4s,border-color .4s;border-bottom:1px solid transparent}
+header.solid{background:rgba(5,4,10,.66);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:70px}
+.brand{display:flex;align-items:center;gap:10px;font:800 15px Unbounded;letter-spacing:-.01em}
+.brand i{width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:linear-gradient(135deg,var(--v),var(--v3));box-shadow:0 0 22px rgba(139,92,246,.6);font-style:normal;font-size:13px}
+.brand small{font:500 11px Manrope;color:var(--dim);letter-spacing:.02em}
+.nav ul{display:flex;gap:30px;list-style:none;font-size:14px;color:var(--mute)}
+.nav ul a:hover{color:var(--ink)}
+@media(max-width:860px){.nav ul{display:none}}
+
+/* ---------- buttons ---------- */
+.btn{--h:58px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;height:var(--h);padding:0 30px;border-radius:999px;font:700 16px Manrope;color:#fff;cursor:pointer;border:0;isolation:isolate;
+  background:linear-gradient(180deg,#9d74ff,#6d3df0);box-shadow:0 10px 40px -8px rgba(139,92,246,.75),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .35s var(--ease),box-shadow .35s}
+.btn::before{content:"";position:absolute;inset:-2px;border-radius:inherit;z-index:-1;padding:2px;
+  background:conic-gradient(from var(--a,0deg),transparent 0 60%,#fff 75%,var(--gold) 80%,transparent 90%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 3s linear infinite}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes spin{to{--a:360deg}}
+.btn:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 18px 60px -10px rgba(139,92,246,.95),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn:active{transform:scale(.98)}
+.btn .arr{transition:transform .35s var(--ease)}
+.btn:hover .arr{transform:translateX(4px)}
+.btn.sm{--h:42px;padding:0 20px;font-size:14px}
+.ghost{display:inline-flex;align-items:center;gap:10px;height:58px;padding:0 24px;border-radius:999px;border:1px solid var(--line);color:var(--ink);font-weight:600;background:rgba(255,255,255,.03);backdrop-filter:blur(6px);transition:border-color .3s,background .3s}
+.ghost:hover{border-color:rgba(196,181,253,.45);background:rgba(139,92,246,.1)}
+
+/* ---------- hero ---------- */
+.hero{min-height:100svh;display:grid;align-items:center;padding:110px 0 60px}
+.hero-in{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+.hero h1{font-size:clamp(42px,6.6vw,96px);margin:22px 0 26px}
+.hero h1 span{display:block}
+.hero .lead{margin-bottom:36px}
+.hero-cta{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:26px;color:var(--dim);font-size:14px}
+.trust b{color:var(--mute);font-weight:600}
+.trust span::before{content:"◆";color:var(--v);margin-right:8px;font-size:9px;vertical-align:2px}
+.chip{display:inline-flex;align-items:center;gap:10px;padding:8px 14px 8px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(139,92,246,.08);backdrop-filter:blur(8px)}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.hero-space{height:min(62vh,560px)}  /* the crown lives here (WebGL) */
+.scroll-hint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:grid;justify-items:center;gap:10px;color:var(--dim)}
+.scroll-hint i{width:1px;height:46px;background:linear-gradient(var(--v2),transparent);animation:drip 2s var(--ease) infinite;transform-origin:top}
+@keyframes drip{0%{transform:scaleY(0)}60%{transform:scaleY(1);opacity:1}100%{opacity:0}}
+@media(max-width:860px){
+  .hero{padding-top:90px}
+  .hero-in{grid-template-columns:1fr}
+  .hero-space{height:34vh;order:-1;margin-bottom:-10px}
+  .scroll-hint{display:none}
+}
+
+/* ---------- 3D VSL monitor ---------- */
+.vsl-sec{padding-top:40px}
+.monitor-scene{perspective:1600px;perspective-origin:50% 0%}
+.monitor{position:relative;width:min(980px,100%);margin:0 auto;transform-style:preserve-3d;
+  transform:rotateX(var(--rx,28deg)) scale(var(--sc,.86));transition:transform .1s linear;will-change:transform}
+.bezel{position:relative;border-radius:26px;padding:12px;background:linear-gradient(160deg,#2a2342,#0e0b19 50%,#1b1530);
+  box-shadow:0 0 0 1px rgba(196,181,253,.18),0 60px 140px -30px rgba(139,92,246,.65),0 30px 60px -20px #000}
+.bezel::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,.14),transparent 30%)}
+.screen{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000}
+.screen video{width:100%;height:100%;object-fit:cover}
+.play{position:absolute;inset:0;display:grid;place-items:center;cursor:pointer;border:0;background:radial-gradient(circle at 50% 50%,rgba(5,4,10,.05),rgba(5,4,10,.55));color:#fff}
+.play .disc{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:rgba(139,92,246,.88);box-shadow:0 0 0 14px rgba(139,92,246,.18),0 0 80px rgba(139,92,246,.9);transition:transform .4s var(--ease)}
+.play:hover .disc{transform:scale(1.08)}
+.play .disc svg{margin-left:6px}
+.play .tag{position:absolute;left:22px;bottom:20px;font:600 14px Manrope;padding:8px 14px;border-radius:999px;background:rgba(5,4,10,.7);backdrop-filter:blur(6px);border:1px solid var(--line)}
+.reflect{height:120px;margin:-2px auto 0;width:min(980px,100%);border-radius:0 0 30px 30px;background:radial-gradient(60% 100% at 50% 0%,rgba(139,92,246,.35),transparent 70%);filter:blur(18px)}
+
+/* ---------- 3D carousel ---------- */
+.ring-scene{position:relative;overflow:hidden;height:clamp(420px,52vw,560px);perspective:1500px;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.ring-scene:active{cursor:grabbing}
+.ring{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.card3d{position:absolute;width:var(--cw,250px);aspect-ratio:9/13;left:calc(var(--cw,250px)/-2);top:calc(var(--cw,250px)*-.722);
+  border-radius:20px;overflow:hidden;background:#0e0b19;border:1px solid rgba(196,181,253,.2);
+  box-shadow:0 30px 60px -20px rgba(0,0,0,.9);backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:filter .3s,opacity .3s}
+.card3d video{width:100%;height:100%;object-fit:cover}
+.card3d figcaption{position:absolute;left:0;right:0;bottom:0;padding:40px 16px 14px;background:linear-gradient(transparent,rgba(5,4,10,.92));font:700 15px Manrope;line-height:1.25}
+.card3d figcaption small{display:block;font:500 10.5px "JetBrains Mono";letter-spacing:.12em;text-transform:uppercase;color:var(--v2);margin-bottom:6px}
+.ring-floor{position:absolute;left:50%;bottom:-10px;width:80%;height:120px;transform:translateX(-50%);background:radial-gradient(50% 50% at 50% 50%,rgba(139,92,246,.35),transparent 70%);filter:blur(10px);pointer-events:none}
+.ring-note{text-align:center;color:var(--dim);font-size:14px;margin-top:22px}
+.ring-note b{color:var(--mute)}
+
+/* ---------- how it works ---------- */
+.how{display:grid;grid-template-columns:.85fr 1.15fr;gap:clamp(30px,5vw,70px);align-items:center}
+.steps{display:grid;gap:14px}
+.step{position:relative;display:grid;grid-template-columns:auto 1fr;gap:18px;padding:22px 22px 22px 20px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);backdrop-filter:blur(10px);cursor:pointer;text-align:left;color:inherit;font:inherit;transition:border-color .35s,transform .45s var(--ease),background .35s}
+.step:hover{transform:translateX(6px)}
+.step.on{border-color:rgba(196,181,253,.5);background:rgba(40,26,80,.6)}
+.step .n{font:800 15px Unbounded;color:var(--v2);width:42px;height:42px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);background:rgba(139,92,246,.1)}
+.step.on .n{background:var(--v);color:#fff;border-color:transparent;box-shadow:0 0 30px rgba(139,92,246,.7)}
+.step h3{font-size:18px;letter-spacing:-.01em;margin:6px 0}
+.step p{color:var(--mute);font-size:15px}
+.step .bar{position:absolute;left:20px;right:20px;bottom:0;height:2px;border-radius:2px;background:var(--v);transform:scaleX(0);transform-origin:left}
+.step.on .bar{animation:fill var(--dur,6s) linear forwards}
+@keyframes fill{to{transform:scaleX(1)}}
+.appwin-scene{perspective:1400px}
+.appwin{border-radius:18px;border:1px solid rgba(196,181,253,.22);background:#0b0916;overflow:hidden;transform-style:preserve-3d;
+  transform:rotateY(var(--ry,-14deg)) rotateX(var(--rx2,6deg));transition:transform .8s var(--ease);box-shadow:-40px 50px 120px -30px rgba(139,92,246,.55)}
+.appwin:hover{--ry:-4deg;--rx2:2deg}
+.appbar{display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+.appbar i{width:11px;height:11px;border-radius:50%;background:#2c2640}
+.appbar span{margin-left:auto;font:500 11px "JetBrains Mono";color:var(--dim)}
+.appvid{position:relative;aspect-ratio:16/9;background:#000}
+.appvid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
+.appvid video.on{opacity:1}
+.apptag{position:absolute;left:14px;top:14px;font:500 11px "JetBrains Mono";letter-spacing:.1em;padding:6px 10px;border-radius:8px;background:rgba(5,4,10,.75);border:1px solid var(--line);color:var(--v2)}
+@media(max-width:900px){.how{grid-template-columns:1fr}.appwin-scene{order:-1}}
+
+/* ---------- old vs new (3D flip) ---------- */
+.versus{display:grid;grid-template-columns:1fr 1fr;gap:24px;perspective:1600px}
+.vs{position:relative;padding:clamp(26px,3.4vw,44px);border-radius:28px;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(12px);transform-style:preserve-3d;transition:transform .9s var(--ease),opacity .9s}
+.vs.old{transform:rotateY(18deg) translateZ(-60px);opacity:.8}
+.vs.new{transform:rotateY(-18deg) translateZ(-60px)}
+.versus.in .vs{transform:none;opacity:1}
+.vs.new{border-color:rgba(196,181,253,.45);background:linear-gradient(160deg,rgba(76,40,160,.45),rgba(18,14,32,.75))}
+.vs h3{font-size:clamp(20px,2.2vw,28px);margin:14px 0 10px}
+.vs p{color:var(--mute);margin-bottom:22px}
+.vs ul{list-style:none;display:grid;gap:12px}
+.vs li{display:flex;gap:12px;align-items:flex-start}
+.vs li::before{content:"";flex:none;width:20px;height:20px;margin-top:3px;border-radius:6px}
+.old li{color:var(--dim);text-decoration:line-through;text-decoration-color:rgba(255,255,255,.2)}
+.old li::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 6l8 8M14 6l-8 8' stroke='%236d6788' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain,rgba(255,255,255,.04)}
+.new li::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain,var(--v)}
+.vs .big{margin-top:30px;padding-top:22px;border-top:1px solid var(--line);font:800 clamp(30px,3.6vw,46px)/1 Unbounded;letter-spacing:-.03em}
+.vs .big small{display:block;font:500 13px Manrope;color:var(--dim);letter-spacing:0;margin-top:8px}
+.old .big{color:#5d5672}
+@media(max-width:760px){.versus{grid-template-columns:1fr}.vs.old,.vs.new{transform:translateY(40px)}}
+
+/* ---------- pillars ---------- */
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:20px}
+.pillar{padding:28px;border-top:1px solid var(--line)}
+.pillar .mono{display:block;margin-bottom:14px}
+.pillar h3{font-size:19px;letter-spacing:-.01em;line-height:1.25;margin-bottom:10px}
+.pillar p{color:var(--mute);font-size:15px}
+.mega{display:grid;grid-template-columns:auto 1fr;gap:clamp(20px,4vw,50px);align-items:center;margin-top:clamp(60px,8vw,100px);padding:clamp(28px,4vw,50px);border-radius:32px;border:1px solid var(--line);background:linear-gradient(120deg,rgba(139,92,246,.16),rgba(18,14,32,.5));backdrop-filter:blur(10px)}
+.mega .num{font:800 clamp(90px,15vw,200px)/.8 Unbounded;letter-spacing:-.06em;background:linear-gradient(180deg,#fff,var(--v) 120%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mega h3{font-size:clamp(22px,2.6vw,32px);margin-bottom:12px}
+.mega p{color:var(--mute)}
+@media(max-width:760px){.pillars{grid-template-columns:1fr}.pillar{padding:22px 0}.mega{grid-template-columns:1fr}}
+
+/* ---------- modules: 3D stack ---------- */
+.mods{display:grid;gap:14px;perspective:1800px}
+.mod{border-radius:24px;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(12px);overflow:hidden;transform-origin:50% 0;
+  transform:rotateX(var(--mx,-24deg)) translateY(var(--my,40px));opacity:var(--mo,0);transition:transform 1s var(--ease),opacity 1s,border-color .3s}
+.mod.in{--mx:0deg;--my:0px;--mo:1}
+.mod[open]{border-color:rgba(196,181,253,.45)}
+.mod summary{list-style:none;display:grid;grid-template-columns:auto 1fr auto auto;gap:22px;align-items:center;padding:24px clamp(18px,3vw,32px);cursor:pointer}
+.mod summary::-webkit-details-marker{display:none}
+.mod .mn{font:800 clamp(30px,4vw,48px)/1 Unbounded;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:1px rgba(196,181,253,.55)}
+.mod[open] .mn{color:var(--v2);-webkit-text-stroke:0}
+.mod h3{font-size:clamp(17px,2vw,24px);letter-spacing:-.02em;line-height:1.2}
+.mod .cnt{font:500 12px "JetBrains Mono";color:var(--dim);letter-spacing:.08em;white-space:nowrap}
+.mod .pm{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;transition:transform .5s var(--ease),background .3s}
+.mod[open] .pm{transform:rotate(45deg);background:var(--v)}
+.mod ol{list-style:none;padding:0 clamp(18px,3vw,32px) 24px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px 30px}
+.mod li{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line);color:var(--mute);font-size:15px}
+.mod li b{font:500 12px/1.9 "JetBrains Mono";color:var(--v2)}
+.req{margin-top:26px;color:var(--dim);font-size:14px;text-align:center}
+@media(max-width:700px){.mod summary{grid-template-columns:auto 1fr auto;gap:14px}.mod .cnt{display:none}.mod ol{grid-template-columns:1fr}}
+
+/* ---------- results ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:40px}
+.stat{padding:26px 22px;border-radius:22px;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(10px)}
+.stat b{display:block;font:800 clamp(26px,2.8vw,38px)/1 Unbounded;letter-spacing:-.04em;margin-bottom:10px}
+.stat.money b{color:var(--ok)}
+.stat span{color:var(--mute);font-size:14px;line-height:1.45;display:block}
+.prints{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.tilt{position:relative;border-radius:22px;border:1px solid var(--line);background:#0e0b19;overflow:hidden;transform-style:preserve-3d;transition:transform .25s ease-out,box-shadow .3s;will-change:transform}
+.tilt:hover{box-shadow:0 40px 80px -30px rgba(139,92,246,.6)}
+.tilt::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(400px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.14),transparent 45%);opacity:0;transition:opacity .3s}
+.tilt:hover::after{opacity:1}
+.prints figure.wide{grid-column:1/-1}
+.prints img{width:100%;height:auto}
+.prints figcaption{padding:14px 18px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.prints figcaption b{color:var(--ink)}
+.disc{margin-top:22px;font-size:13px;color:var(--dim);text-align:center}
+@media(max-width:900px){.stat b{font-size:24px}.stat{padding:20px 16px}.stats{grid-template-columns:1fr 1fr}.prints{grid-template-columns:1fr}}
+
+/* ---------- offer: holographic 3D card ---------- */
+.offer{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,5vw,70px);align-items:center}
+.inc{list-style:none;display:grid;gap:4px;margin-top:30px}
+.inc li{display:grid;grid-template-columns:28px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.inc li::before{content:"";width:24px;height:24px;border-radius:8px;margin-top:2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/70% no-repeat,var(--v)}
+.inc b{display:block;font-weight:700}
+.inc span{color:var(--mute);font-size:15px}
+.inc .free b{color:var(--gold)}
+.holo-scene{perspective:1200px;display:grid;place-items:center}
+.holo{--rx:0deg;--ry:0deg;position:relative;width:min(440px,100%);padding:40px 34px 34px;border-radius:30px;text-align:center;transform-style:preserve-3d;
+  transform:rotateX(var(--rx)) rotateY(var(--ry));transition:transform .2s ease-out;
+  background:linear-gradient(160deg,#1c1434,#0b0816 60%);box-shadow:0 0 0 1px rgba(196,181,253,.25),0 50px 120px -30px rgba(139,92,246,.8)}
+.holo::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--a),var(--v),var(--gold),#7dd3fc,var(--v2),var(--v));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 6s linear infinite}
+.holo .sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:color-dodge;opacity:.35;
+  background:linear-gradient(115deg,transparent 30%,rgba(196,181,253,.5) 45%,rgba(245,199,107,.4) 52%,transparent 65%);background-size:250% 250%;background-position:var(--sx,50%) var(--sy,50%)}
+.holo > *{transform:translateZ(40px)}
+.holo .mono{display:block;margin-bottom:18px}
+.holo .was{color:var(--dim);font-size:15px}
+.price{display:flex;justify-content:center;align-items:flex-start;gap:6px;margin:6px 0 4px;font-family:Unbounded}
+.price .cur{font-size:24px;font-weight:600;margin-top:16px;color:var(--v2)}
+.price .val{font-size:clamp(96px,11vw,128px);font-weight:800;line-height:1;letter-spacing:-.06em;background:linear-gradient(180deg,#fff 30%,var(--v2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.price .cts{font-size:24px;font-weight:600;margin-top:16px}
+.holo .sub{color:var(--mute);font-size:14px;margin-bottom:26px}
+.holo .btn{width:100%}
+.seals{display:flex;justify-content:center;gap:18px;margin-top:18px;color:var(--dim);font-size:13px}
+.guar{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;margin-top:24px;padding-top:22px;border-top:1px solid var(--line);text-align:left}
+.seal{width:70px;height:70px;border-radius:50%;display:grid;place-items:center;align-content:center;border:1.5px dashed var(--gold);color:var(--gold);font:800 24px/1 Unbounded;animation:rot 18s linear infinite}
+.seal small{font:600 9px Manrope;letter-spacing:.15em}
+@keyframes rot{to{transform:rotate(360deg)}}
+.guar b{display:block;margin-bottom:4px}
+.guar p{color:var(--mute);font-size:13.5px;line-height:1.5}
+@media(max-width:900px){.offer{grid-template-columns:1fr}.holo-scene{order:-1}}
+
+/* ---------- faq ---------- */
+.faq{display:grid;grid-template-columns:.8fr 1.2fr;gap:50px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;display:flex;justify-content:space-between;gap:20px;padding:24px 0;font:600 18px Manrope;cursor:pointer}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:400 26px/1 Manrope;color:var(--v2);transition:transform .4s var(--ease)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{color:var(--mute);padding:0 40px 24px 0}
+@media(max-width:860px){.faq{grid-template-columns:1fr;gap:20px}}
+
+/* ---------- final ---------- */
+.final{text-align:center;padding-bottom:200px}
+.final h2{font-size:clamp(44px,8vw,120px);margin:20px 0 24px}
+.final .lead{margin:0 auto 38px}
+footer{border-top:1px solid var(--line);padding:40px 0 120px;color:var(--dim);font-size:13px;background:rgba(5,4,10,.8)}
+footer .wrap{display:grid;gap:8px}
+
+/* ---------- sticky bar ---------- */
+.sticky{position:fixed;left:50%;bottom:18px;z-index:30;display:flex;align-items:center;gap:22px;padding:10px 10px 10px 24px;border-radius:999px;
+  background:rgba(14,11,25,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(196,181,253,.25);box-shadow:0 20px 50px -10px #000;
+  transform:translate(-50%,140%);transition:transform .6s var(--ease)}
+.sticky.show{transform:translate(-50%,0)}
+.sticky .t b{display:block;font:700 14px Manrope}
+.sticky .t span{color:var(--dim);font-size:12px}
+@media(max-width:560px){.sticky{left:12px;right:12px;transform:translateY(140%);gap:10px;padding-left:16px}.sticky.show{transform:none}.sticky .btn{padding:0 16px;flex:none}.sticky .t span{display:none}}
+
+/* ---------- reveal ---------- */
+.rv{opacity:0;transform:translateY(34px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
+.rv.in{opacity:1;transform:none}
+.rv.d1{transition-delay:.08s}.rv.d2{transition-delay:.16s}.rv.d3{transition-delay:.24s}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .rv,.mod{opacity:1!important;transform:none!important}
+}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="vignette"></div><div class="grain"></div>
+
+<header id="hdr">
+  <div class="wrap nav">
+    <a class="brand" href="#top"><i>◆</i><span>Império da IA<br><small>por Edu Dark</small></span></a>
+    <ul><li><a href="#como">Como funciona</a></li><li><a href="#modulos">Módulos</a></li><li><a href="#resultados">Resultados</a></li><li><a href="#duvidas">Dúvidas</a></li></ul>
+    <a class="btn sm js-buy" href="#oferta">Comprar · R$ 87</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO: the crown is drawn by WebGL in the right column -->
+  <section class="hero" data-shape="0">
+    <div class="wrap hero-in">
+      <div>
+        <span class="chip rv"><i class="dot"></i><span class="mono">Curso · 20 aulas · acesso na hora</span></span>
+        <h1 class="rv d1"><span>Você escreve</span><span>o pedido.</span><span class="serif">O agente edita.</span></h1>
+        <p class="lead rv d2">Monte no seu Windows um agente de IA que roteiriza, narra, busca as imagens, monta, legenda e confere o vídeo antes de te mostrar. Você só aprova.</p>
+        <div class="hero-cta rv d3">
+          <a class="btn js-buy" href="#oferta">Quero o curso · R$ 87 <span class="arr">→</span></a>
+          <a class="ghost" href="#vsl">▶ Ver o agente editando</a>
+        </div>
+        <div class="trust rv d3"><span><b>Pagamento único</b></span><span>Pix ou cartão</span><span>Garantia de 7 dias</span></div>
+      </div>
+      <div class="hero-space" aria-hidden="true"></div>
+    </div>
+    <div class="scroll-hint"><span class="mono">role</span><i></i></div>
+  </section>
+
+  <!-- VSL on a 3D monitor that stands up as you scroll -->
+  <section class="vsl-sec" id="vsl" data-shape="1">
+    <div class="wrap">
+      <div class="sec-head" style="text-align:center;justify-items:center">
+        <span class="mono rv">🔊 Assista com som · 1 min</span>
+        <h2 class="rv d1">Um pedido. <span class="serif">Um vídeo.</span></h2>
+      </div>
+      <div class="monitor-scene">
+        <div class="monitor" id="monitor">
+          <div class="bezel"><div class="screen">
+            <video id="vsl-video" playsinline preload="metadata" poster="video/poster.jpg" controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture disableremoteplayback oncontextmenu="return false;">
+              <source src="video/vsl.mp4" type="video/mp4">
+            </video>
+            <button class="play" id="playBtn" aria-label="Assistir o vídeo">
+              <span class="disc"><svg width="34" height="38" viewBox="0 0 34 38"><path d="M2 3.5v31a2 2 0 0 0 3 1.7l26-15.5a2 2 0 0 0 0-3.4L5 1.8A2 2 0 0 0 2 3.5z" fill="#fff"/></svg></span>
+              <span class="tag">Assista com som · 1 min</span>
+            </button>
+          </div></div>
+        </div>
+        <div class="reflect"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXAMPLES: 3D ring of real videos -->
+  <section id="exemplos" data-shape="2">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="mono rv">Montados por um agente · nenhum editado à mão</span>
+        <h2 class="rv d1">Estilos bem diferentes.<br><span class="serif">O mesmo processo.</span></h2>
+      </div>
+    </div>
+    <div class="ring-scene rv" id="ringScene">
+      <div class="ring" id="ring">
+        <figure class="card3d"><video data-src="media/ex_zumbi.mp4" poster="media/ex_zumbi.jpg" muted loop playsinline preload="none"></video><figcaption><small>Série animada</small>Episódios de zumbi</figcaption></figure>
+        <figure class="card3d"><video data-src="media/ex_voidra.mp4" poster="media/ex_voidra.jpg" muted loop playsinline preload="none"></video><figcaption><small>Mistério</small>Mistério do espaço</figcaption></figure>
+        <figure class="card3d"><video data-src="media/ex_frontlife.mp4" poster="media/ex_frontlife.jpg" muted loop playsinline preload="none"></video><figcaption><small>Cartoon</small>História em cartoon</figcaption></figure>
+        <figure class="card3d"><video data-src="media/ex_sp3d.mp4" poster="media/ex_sp3d.jpg" muted loop playsinline preload="none"></video><figcaption><small>3D</small>Viagem no tempo em 3D</figcaption></figure>
+        <figure class="card3d"><video data-src="media/ex_atom.mp4" poster="media/ex_atom.jpg" muted loop playsinline preload="none"></video><figcaption><small>Ciência</small>Ciência por dentro</figcaption></figure>
+        <figure class="card3d"><video data-src="media/ex_wildnis.mp4" poster="media/ex_wildnis.jpg" muted loop playsinline preload="none"></video><figcaption><small>Em alemão</small>Pré-história</figcaption></figure>
+        <figure class="card3d"><video data-src="media/ex_edudark.mp4" poster="media/ex_edudark.jpg" muted loop playsinline preload="none"></video><figcaption><small>Mascote</small>Explicativo com mascote</figcaption></figure>
+        <figure class="card3d"><video data-src="media/ex_minas.mp4" poster="media/ex_minas.jpg" muted loop playsinline preload="none"></video><figcaption><small>Drone</small>Documentário com drone</figcaption></figure>
+        <figure class="card3d"><video data-src="media/ex_es.mp4" poster="media/ex_es.jpg" muted loop playsinline preload="none"></video><figcaption><small>Em espanhol</small>Série de IA</figcaption></figure>
+      </div>
+      <div class="ring-floor"></div>
+    </div>
+    <p class="ring-note"><b>Arraste para girar.</b> Tudo feito com o processo que você aprende no curso.</p>
+  </section>
+
+  <!-- HOW -->
+  <section id="como" data-shape="3">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="mono rv">Como funciona</span>
+        <h2 class="rv d1">Do pedido ao vídeo pronto, <span class="serif">sem abrir editor.</span></h2>
+        <p class="lead rv d2">Trechos reais da Aula 01: o pedido é colado no app do Claude, na aba Code, e a partir daí ninguém encosta em mais nada.</p>
+      </div>
+      <div class="how">
+        <div class="steps" id="steps">
+          <button class="step on rv" data-i="0"><span class="n">01</span><span><h3>Você escreve o pedido</h3><p>Em português, do jeito que você falaria. Ou copia um dos 76 pedidos prontos do PDF da aula e cola.</p></span><i class="bar"></i></button>
+          <button class="step rv d1" data-i="1"><span class="n">02</span><span><h3>O agente trabalha</h3><p>Roteiriza, gera a narração, caça imagens e vídeos, marca o tempo de cada palavra, monta as cenas e confere tudo sozinho.</p></span><i class="bar"></i></button>
+          <button class="step rv d2" data-i="2"><span class="n">03</span><span><h3>O vídeo fica pronto</h3><p>Você assiste, aprova ou pede a correção em uma frase. Pronto pra postar, deitado ou em pé.</p></span><i class="bar"></i></button>
+        </div>
+        <div class="appwin-scene rv d1">
+          <div class="appwin">
+            <div class="appbar"><i></i><i></i><i></i><span>C:\agente-video</span></div>
+            <div class="appvid" id="appvid">
+              <video class="on" src="media/how_pedido.mp4" poster="media/how_pedido.jpg" muted playsinline preload="metadata"></video>
+              <video src="media/how_agente.mp4" poster="media/how_agente.jpg" muted playsinline preload="none"></video>
+              <video src="media/how_pronto.mp4" poster="media/how_pronto.jpg" muted playsinline preload="none"></video>
+              <span class="apptag" id="apptag">01 · PEDIDO</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OLD vs NEW -->
+  <section data-shape="3">
+    <div class="wrap">
+      <div class="sec-head" style="text-align:center;justify-items:center">
+        <span class="mono rv">Antes e depois</span>
+        <h2 class="rv d1">Pare de editar. <span class="serif">Passe a dirigir.</span></h2>
+      </div>
+      <div class="versus" id="versus">
+        <div class="vs old">
+          <span class="mono" style="color:var(--dim)">O jeito antigo</span>
+          <h3>Dias na linha do tempo do editor</h3>
+          <p>Cada vídeo começa do zero, clique por clique.</p>
+          <ul><li>Procurar imagem por imagem</li><li>Cortar e encaixar a narração na mão</li><li>Legenda palavra por palavra</li><li>Exportar, achar erro, exportar de novo</li></ul>
+          <div class="big">3 dias<small>num vídeo</small></div>
+        </div>
+        <div class="vs new">
+          <span class="mono">O jeito novo</span>
+          <h3>Escrever o pedido e aprovar</h3>
+          <p>Você decide o que o vídeo conta. O agente faz o trabalho braçal.</p>
+          <ul><li>Escreve (ou cola) o pedido na aba Code</li><li>O agente roteiriza, narra, caça mídia e monta</li><li>Ele confere o vídeo antes de te mostrar</li><li>Você aprova ou pede a correção em português</li></ul>
+          <div class="big">1 pedido<small>e o vídeo sai pronto pra revisar</small></div>
+        </div>
+      </div>
+
+      <div class="pillars">
+        <div class="pillar rv"><span class="mono">01 · Sem saber editar</span><h3>Você dirige, ele edita</h3><p>Escolher o tema, aprovar e pedir ajuste é tudo que sobra pra você. As aulas mostram cada clique.</p></div>
+        <div class="pillar rv d1"><span class="mono">02 · Sem programar</span><h3>Computador pronto sem digitar comando</h3><p>O próprio agente instala o que falta e descobre a sua placa de vídeo (NVIDIA, AMD ou Intel) pra renderizar mais rápido.</p></div>
+        <div class="pillar rv d2"><span class="mono">03 · Sem travar sozinho</span><h3>Ajuda a qualquer hora</h3><p>Tutor IA 24h na área de membros e um Guia de erros: deu o erro X, cola o pedido Y.</p></div>
+      </div>
+
+      <div class="mega rv">
+        <div class="num" data-count="76">76</div>
+        <div><h3>pedidos prontos pra copiar e colar</h3><p>Do “instala tudo” ao episódio postado, organizados aula por aula num PDF. Você não precisa inventar nenhum.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULES -->
+  <section id="modulos" data-shape="4">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="mono rv">O curso</span>
+        <h2 class="rv d1">20 aulas, <span class="serif">cerca de 2 horas.</span></h2>
+        <p class="lead rv d2">Curtas e práticas: onde clicar, o pedido exato e o resultado aparecendo na tela. Em 6 módulos.</p>
+      </div>
+      <div class="mods">
+        <details class="mod" open><summary><span class="mn">01</span><h3>Comece aqui</h3><span class="cnt">4 aulas</span><span class="pm">+</span></summary>
+          <ol><li><b>00</b>Boas-vindas e como o curso funciona</li><li><b>01</b>O que você vai construir</li><li><b>02</b>Quanto custa (e quanto vale)</li><li><b>03</b>Preparando o computador</li></ol></details>
+        <details class="mod"><summary><span class="mn">02</span><h3>O agente editor</h3><span class="cnt">4 aulas</span><span class="pm">+</span></summary>
+          <ol><li><b>04</b>O agente instala o resto e descobre a sua placa de vídeo</li><li><b>05</b>Treinando o agente: manual, skills e correção</li><li><b>06</b>Caçando mídia</li><li><b>07</b>Roteiro, voz e o tempo de cada palavra</li></ol></details>
+        <details class="mod"><summary><span class="mn">03</span><h3>Do roteiro ao vídeo pronto</h3><span class="cnt">4 aulas</span><span class="pm">+</span></summary>
+          <ol><li><b>08</b>Cenas, legenda que acende e folha de contato</li><li><b>09</b>Movimento, montagem e conferência automática</li><li><b>10</b>Clonando o estilo de um vídeo de referência</li><li><b>11</b>Um pedido só, do tema ao vídeo publicado</li></ol></details>
+        <details class="mod"><summary><span class="mn">04</span><h3>Animação e série</h3><span class="cnt">7 aulas</span><span class="pm">+</span></summary>
+          <ol><li><b>12</b>Como funciona animação por código</li><li><b>13</b>História e roteiro em cenas</li><li><b>14</b>Storyboard prático</li><li><b>15</b>Personagem em peças e o elenco da série</li><li><b>16</b>Animar o 2D: cenário, movimento e a boca</li><li><b>17</b>3D (opcional): um vídeo por dentro</li><li><b>18</b>Montagem: voz, música, efeitos e legenda</li></ol></details>
+        <details class="mod"><summary><span class="mn">05</span><h3>Tutorial completo: o episódio de zumbi</h3><span class="cnt">1 aula longa</span><span class="pm">+</span></summary>
+          <ol><li><b>19</b>Como eu faço o episódio de zumbi, do zero ao postado</li></ol></details>
+        <details class="mod"><summary><span class="mn">06</span><h3>Materiais</h3><span class="cnt">PDFs + tutor</span><span class="pm">+</span></summary>
+          <ol><li><b>·</b>PDF com os 76 pedidos, por aula</li><li><b>·</b>Guia de erros: o erro e o pedido que resolve</li><li><b>·</b>Checklist de publicação (1 página)</li><li><b>·</b>Tutor IA 24h na área de membros</li></ol></details>
+      </div>
+      <p class="req rv">Você precisa de um computador com Windows e do Claude Pro (o único gasto obrigatório, explicado na Aula 02).</p>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="resultados" data-shape="2">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="mono rv">Resultados</span>
+        <h2 class="rv d1">É assim que eu trabalho <span class="serif">nos meus canais.</span></h2>
+        <p class="lead rv d2">Eu escrevo a história, aprovo e corrijo. O agente monta. Prints reais dos meus perfis, sem edição nos números.</p>
+      </div>
+      <div class="stats">
+        <div class="stat rv"><b>472,5 mil</b><span>views num episódio da série animada no TikTok</span></div>
+        <div class="stat rv d1"><b>214 mil</b><span>views num episódio da mesma série no Instagram</span></div>
+        <div class="stat rv d2"><b>15,8 mil</b><span>seguidores no Instagram e 12,3 mil no TikTok</span></div>
+        <div class="stat money rv d3"><b>R$ 19.654,84</b><span>receita estimada em setembro num canal que estava em R$ 0,00 até julho</span></div>
+      </div>
+      <div class="prints">
+        <figure class="tilt rv"><img src="prints/tiktok_trancados.jpg" alt="Print do perfil da série animada no TikTok: 12,3 mil seguidores; episódio Dia 4 com 472,5 mil views, Dia 2 com 140,7 mil" width="878" height="790" loading="lazy"><figcaption><b>TikTok</b> · Dia 4 com 472,5 mil views; Dia 2 com 140,7 mil</figcaption></figure>
+        <figure class="tilt rv d1"><img src="prints/ganhos_6meses.png" alt="Print do YouTube Studio: estimativa dos últimos seis meses. Maio a julho R$ 0,00; agosto R$ 7.477,49; setembro R$ 19.654,84" width="765" height="528" loading="lazy"><figcaption><b>YouTube Studio</b> · R$ 0,00 de maio a julho, R$ 7.477,49 em agosto e R$ 19.654,84 em setembro</figcaption></figure>
+        <figure class="tilt wide rv"><img src="prints/instagram_trancados.jpg" alt="Print do perfil da série animada no Instagram: 15,8 mil seguidores; reels com 214 mil, 201 mil e 177 mil views" width="1448" height="704" loading="lazy"><figcaption><b>Instagram</b> · 15,8 mil seguidores; reels com 214 mil, 201 mil e 177 mil views</figcaption></figure>
+      </div>
+      <p class="disc">Números reais dos meus perfis. Resultados individuais, não são garantia de ganho nem de visualização: cada canal é diferente. Receitas são estimativas do YouTube Studio.</p>
+    </div>
+  </section>
+
+  <!-- OFFER -->
+  <section id="oferta" data-shape="0">
+    <div class="wrap offer">
+      <div>
+        <span class="mono rv">Acesso imediato</span>
+        <h2 class="rv d1" style="margin-top:18px">Comece hoje a <span class="serif">dirigir.</span></h2>
+        <ul class="inc">
+          <li class="rv"><span><b>20 aulas em vídeo, cerca de 2 horas</b><span>6 módulos, do computador zerado ao episódio postado</span></span></li>
+          <li class="rv d1"><span><b>PDF com 76 pedidos prontos</b><span>organizados por aula, pra copiar e colar</span></span></li>
+          <li class="rv d2"><span><b>Tutor IA 24h</b><span>tira dúvidas sobre as aulas a qualquer hora</span></span></li>
+          <li class="rv d3 free"><span><b>Grátis: Guia de erros + Checklist de publicação</b><span>o erro e o pedido que resolve, e o passo a passo pra postar</span></span></li>
+        </ul>
+      </div>
+      <div class="holo-scene rv d1">
+        <div class="holo" id="holo">
+          <span class="sheen"></span>
+          <span class="mono">Império da IA · acesso completo</span>
+          <div class="was">Tudo isso por</div>
+          <div class="price"><span class="cur">R$</span><span class="val">87</span><span class="cts">,00</span></div>
+          <p class="sub">pagamento único · Pix ou cartão</p>
+          <a class="btn js-buy" href="#oferta">Quero meu acesso agora <span class="arr">→</span></a>
+          <div class="seals"><span>🔒 Pagamento seguro Kiwify</span><span>⚡ Acesso na hora</span></div>
+          <div class="guar"><div class="seal">7<small>DIAS</small></div><div><b>Garantia de 7 dias</b><p>Achou que não é pra você? Pede o reembolso pela própria Kiwify e recebe 100% de volta, sem explicar.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="duvidas" data-shape="4">
+    <div class="wrap faq">
+      <div><span class="mono rv">Dúvidas</span><h2 class="rv d1" style="margin-top:18px">Perguntas <span class="serif">frequentes.</span></h2></div>
+      <div class="rv">
+        <details><summary>Preciso saber editar ou programar?</summary><p>Não. Quem edita e escreve os programas é o agente. Você escolhe o tema, cola os pedidos do PDF, aprova e pede correções em português. As aulas mostram cada clique.</p></details>
+        <details><summary>Tem algum custo além do curso?</summary><p>Um gasto obrigatório: o Claude no plano Pro, que libera o Claude Code (o agente). Na data da gravação, R$ 110,00 por mês; o valor pode mudar. O resto tem opção grátis. ElevenLabs (voz clonada) é opcional: dá pra usar a sua própria voz gravada ou uma voz que roda no seu computador.</p></details>
+        <details><summary>Funciona em computador simples?</summary><p>Funciona no Windows. O agente descobre a sua placa de vídeo (NVIDIA, AMD ou Intel) pra gerar o vídeo mais rápido. Sem placa, ele usa o processador: funciona igual, só demora mais.</p></details>
+        <details><summary>O que é o Tutor IA?</summary><p>Um assistente dentro da área de membros que responde dúvidas sobre as aulas a qualquer hora. Travou num passo? Pergunta pra ele, ou procura o erro no Guia de erros.</p></details>
+        <details><summary>Como recebo o acesso?</summary><p>Logo depois do pagamento aprovado (Pix aprova na hora), a Kiwify envia no seu e-mail o acesso à área de membros com as aulas, os PDFs e o tutor.</p></details>
+        <details><summary>E se eu não gostar?</summary><p>Você tem 7 dias de garantia. Pede o reembolso pela Kiwify e recebe 100% do valor de volta.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="final" data-shape="0">
+    <div class="wrap">
+      <span class="mono rv">Império da IA · Edu Dark</span>
+      <h2 class="rv d1">O agente edita.<br><span class="serif">Você dirige.</span></h2>
+      <p class="lead rv d2">20 aulas, 76 pedidos prontos e Tutor IA 24h. R$ 87,00, pagamento único, garantia de 7 dias.</p>
+      <a class="btn js-buy rv d3" href="#oferta">Quero o Império da IA <span class="arr">→</span></a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Império da IA · Edu Dark · Todos os direitos reservados. Pagamento processado pela Kiwify · Pix ou cartão.</span>
+    <span>Resultados individuais, não são garantia de ganho. Receitas mostradas são estimativas do YouTube Studio.</span>
+    <span>Este curso não é afiliado, patrocinado ou endossado pelo YouTube, Google, TikTok, Instagram ou Anthropic.</span>
+    <span>Música do vídeo: “Floating Cities” Kevin MacLeod (incompetech.com) · Licensed under Creative Commons: By Attribution 4.0 License.</span>
+  </div>
+</footer>
+
+<div class="sticky" id="sticky"><div class="t"><b>Império da IA · R$ 87,00</b><span>pagamento único · garantia de 7 dias</span></div><a class="btn sm js-buy" href="#oferta">Quero meu acesso</a></div>
+
+<script>
+/* ===== checkout: cole aqui o link da Kiwify quando o produto estiver pronto ===== */
+const KIWIFY_URL = "https://pay.kiwify.com.br/AGB4yhH";
+if (KIWIFY_URL) document.querySelectorAll('.js-buy').forEach(a => { a.href = KIWIFY_URL; a.target = "_blank"; a.rel = "noopener"; });
+
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+
+/* header + sticky */
+const hdr = $('#hdr'), sticky = $('#sticky'), offer = $('#oferta');
+let offerVisible = false;
+new IntersectionObserver(([e]) => { offerVisible = e.isIntersecting; onScroll(); }, {threshold: .15}).observe(offer);
+function onScroll(){
+  const y = scrollY;
+  hdr.classList.toggle('solid', y > 30);
+  sticky.classList.toggle('show', y > innerHeight * .9 && !offerVisible);
+}
+addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+/* reveals */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold: .12, rootMargin: '0px 0px -6% 0px'});
+$$('.rv,.mod').forEach(el => io.observe(el));
+new IntersectionObserver(([e]) => e.isIntersecting && $('#versus').classList.add('in'), {threshold: .3}).observe($('#versus'));
+
+/* VSL monitor: stands up as it scrolls into view */
+const mon = $('#monitor');
+function monitorTilt(){
+  const r = mon.getBoundingClientRect(), vh = innerHeight;
+  let p = 1 - (r.top - vh * .15) / (vh * .75);  // 0 when far below, 1 when near top
+  p = Math.min(1, Math.max(0, p));
+  const e = 1 - Math.pow(1 - p, 3);
+  mon.style.setProperty('--rx', (28 * (1 - e)).toFixed(2) + 'deg');
+  mon.style.setProperty('--sc', (.86 + .14 * e).toFixed(3));
+}
+if (!RM){ addEventListener('scroll', monitorTilt, {passive:true}); monitorTilt(); } else { mon.style.setProperty('--rx','0deg'); mon.style.setProperty('--sc','1'); }
+const vid = $('#vsl-video'), playBtn = $('#playBtn');
+playBtn.addEventListener('click', () => { vid.controls = true; vid.play(); playBtn.style.display = 'none'; });
+
+/* 3D ring carousel */
+(function(){
+  const scene = $('#ringScene'), ring = $('#ring'), cards = $$('.card3d'), N = cards.length, step = 360 / N;
+  let cw, R, angle = 0, vel = 0, dragging = false, lastX = 0, visible = false;
+  function layout(){
+    cw = innerWidth < 600 ? 170 : innerWidth < 1000 ? 210 : 250;
+    R = Math.round((cw / 2) / Math.tan(Math.PI / N) * 1.18);
+    scene.style.setProperty('--cw', cw + 'px');
+    cards.forEach((c, i) => c.style.setProperty('--cw', cw + 'px'));
+  }
+  layout(); addEventListener('resize', layout);
+  function render(){
+    ring.style.transform = `translateZ(${-R}px) rotateX(-6deg) rotateY(${angle}deg)`;
+    cards.forEach((c, i) => {
+      const a = ((i * step + angle) % 360 + 540) % 360 - 180;    // -180..180, 0 = front
+      c.style.transform = `rotateY(${i * step}deg) translateZ(${R}px)`;
+      const f = Math.cos(a * Math.PI / 180);
+      c.style.filter = `brightness(${(.35 + .65 * Math.max(0, f)).toFixed(2)})`;
+      const v = c.querySelector('video');
+      const front = Math.abs(a) < 55 && visible;
+      if (front){ if (!v.src) v.src = v.dataset.src; if (v.paused) v.play().catch(()=>{}); }
+      else if (!v.paused) v.pause();
+    });
+  }
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, {threshold: .1}).observe(scene);
+  scene.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; vel = 0; scene.setPointerCapture(e.pointerId); });
+  scene.addEventListener('pointermove', e => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; angle += dx * .25; vel = dx * .25; });
+  const end = () => dragging = false;
+  scene.addEventListener('pointerup', end); scene.addEventListener('pointercancel', end);
+  function tick(){
+    if (!dragging){ vel *= .95; angle += vel + (RM ? 0 : (Math.abs(vel) < .05 ? -.08 : 0)); }
+    if (visible || dragging) render();
+    requestAnimationFrame(tick);
+  }
+  render(); tick();
+})();
+
+/* how-it-works steps auto-advance */
+(function(){
+  const steps = $$('.step'), vids = $$('#appvid video'), tag = $('#apptag');
+  const tags = ['01 · PEDIDO', '02 · AGENTE TRABALHANDO', '03 · VÍDEO PRONTO'];
+  let cur = 0, timer, seen = false;
+  function go(i){
+    cur = i; clearTimeout(timer);
+    steps.forEach((s, k) => s.classList.toggle('on', k === i));
+    vids.forEach((v, k) => { v.classList.toggle('on', k === i); if (k === i){ v.currentTime = 0; v.play().catch(()=>{}); } else v.pause(); });
+    tag.textContent = tags[i];
+    const d = (vids[i].duration && isFinite(vids[i].duration)) ? vids[i].duration : 6;
+    steps[i].style.setProperty('--dur', d + 's');
+    timer = setTimeout(() => go((i + 1) % steps.length), d * 1000);
+  }
+  steps.forEach(s => s.addEventListener('click', () => go(+s.dataset.i)));
+  new IntersectionObserver(([e]) => { if (e.isIntersecting && !seen){ seen = true; go(0); } }, {threshold: .35}).observe($('#appvid'));
+})();
+
+/* tilt cards + holographic price card */
+function tilt(el, max, onMove){
+  if (RM || matchMedia('(hover: none)').matches) return;
+  el.addEventListener('pointermove', e => {
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    el.style.transform = `perspective(1000px) rotateX(${((.5 - y) * max).toFixed(2)}deg) rotateY(${((x - .5) * max).toFixed(2)}deg)`;
+    el.style.setProperty('--gx', x * 100 + '%'); el.style.setProperty('--gy', y * 100 + '%');
+    onMove && onMove(x, y);
+  });
+  el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+}
+$$('.tilt').forEach(el => tilt(el, 8));
+const holo = $('#holo');
+tilt(holo, 16, (x, y) => { holo.style.setProperty('--sx', x * 100 + '%'); holo.style.setProperty('--sy', y * 100 + '%'); });
+</script>
+
+<!-- ===== WebGL: 16k particles that assemble into a crown, then morph per section ===== -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas = document.getElementById('stage');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:false, alpha:false, powerPreference:'high-performance'}); renderer.setClearColor(0x05040a, 1); }
+catch(e){ canvas.remove(); throw e; }
+const mobile = innerWidth < 760;
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 1.75));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, .1, 100);
+camera.position.set(0, 0, 9);
+
+const N = mobile ? 9000 : 16000;
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+/* ---- target shapes (each returns N xyz) ---- */
+function crown(){
+  const p = new Float32Array(N * 3), R = 1.7, base = -1.05, top = -.35, spikes = 7;
+  for (let i = 0; i < N; i++){
+    let x, y, z, t = Math.random(), th = rnd(0, Math.PI * 2), r = R;
+    if (t < .30){ y = rnd(base, top); }                                   // band
+    else if (t < .40){ y = Math.random() < .5 ? base : top; r = R + rnd(-.02, .06); } // rims
+    else if (t < .80){                                                    // spikes
+      const k = Math.floor(Math.random() * spikes), ca = k / spikes * Math.PI * 2;
+      let v = Math.random(), u = rnd(-1, 1); while (Math.abs(u) > 1 - v){ v = Math.random(); u = rnd(-1, 1); }
+      th = ca + u * (Math.PI / spikes) * .95; y = top + v * 1.75; r = R + v * .35;
+    } else if (t < .90){                                                  // jewels on tips
+      const k = Math.floor(Math.random() * spikes), ca = k / spikes * Math.PI * 2;
+      const s = new THREE.Vector3().randomDirection().multiplyScalar(.13 * Math.cbrt(Math.random()));
+      const tr = R + .35;
+      p.set([Math.cos(ca) * tr + s.x, top + 1.86 + s.y, Math.sin(ca) * tr + s.z], i * 3); continue;
+    } else {                                                              // front gem row in the band
+      th = rnd(0, Math.PI * 2); y = (base + top) / 2 + rnd(-.08, .08); r = R + .05;
+      const k = Math.round(th / (Math.PI * 2) * 14); th = k / 14 * Math.PI * 2 + rnd(-.05, .05);
+    }
+    x = Math.cos(th) * r; z = Math.sin(th) * r;
+    p.set([x, y + .15, z], i * 3);
+  }
+  return p;
+}
+function screen(){
+  const p = new Float32Array(N * 3), W = 3.6, H = 2.05;
+  for (let i = 0; i < N; i++){
+    const t = Math.random(); let x, y, z = rnd(-.05, .05);
+    if (t < .45){ // frame border
+      const e = Math.random() * 2 * (W + H) * 2; const per = 2 * (W + H);
+      let s = e % per;
+      if (s < W){ x = -W/2 + s; y = H/2; } else if ((s -= W) < H){ x = W/2; y = H/2 - s; } else if ((s -= H) < W){ x = W/2 - s; y = -H/2; } else { s -= W; x = -W/2; y = -H/2 + s; }
+      x += rnd(-.03, .03); y += rnd(-.03, .03);
+    } else if (t < .75){ // play triangle
+      let a = Math.random(), b = Math.random(); if (a + b > 1){ a = 1 - a; b = 1 - b; }
+      const A = [-.38, .5], B = [-.38, -.5], C = [.5, 0];
+      x = A[0] + a * (B[0] - A[0]) + b * (C[0] - A[0]); y = A[1] + a * (B[1] - A[1]) + b * (C[1] - A[1]);
+    } else { x = rnd(-W/2, W/2); y = rnd(-H/2, H/2); z = rnd(-.4, -.1); }  // scanline haze
+    p.set([x, y, z], i * 3);
+  }
+  return p;
+}
+function galaxy(){
+  const p = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++){
+    const arm = i % 3, d = Math.pow(Math.random(), .7) * 3.6, a = arm / 3 * Math.PI * 2 + d * 1.25 + rnd(-.25, .25) * (1 - d / 5);
+    p.set([Math.cos(a) * d, rnd(-.08, .08) * (3.8 - d) , Math.sin(a) * d], i * 3);
+  }
+  return p;
+}
+function brain(){ // neural sphere: fibonacci shell + inner core + 3 orbit rings
+  const p = new Float32Array(N * 3), g = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++){
+    const t = Math.random();
+    if (t < .55){ const k = i % 2600, y = 1 - (k / 2599) * 2, r = Math.sqrt(1 - y * y), th = g * k; const s = 1.7 + rnd(-.03, .03); p.set([Math.cos(th) * r * s, y * s, Math.sin(th) * r * s], i * 3); }
+    else if (t < .7){ const v = new THREE.Vector3().randomDirection().multiplyScalar(.55 * Math.cbrt(Math.random())); p.set([v.x, v.y, v.z], i * 3); }
+    else { const ring = i % 3, a = rnd(0, Math.PI * 2), R = 2.5 + ring * .12; const v = new THREE.Vector3(Math.cos(a) * R, 0, Math.sin(a) * R); v.applyEuler(new THREE.Euler(ring * 1.05 + .4, ring * .7, 0)); p.set([v.x, v.y, v.z], i * 3); }
+  }
+  return p;
+}
+function cubes(){ // 3x3 grid of small cubes = modules
+  const p = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++){
+    const k = i % 9, cx = (k % 3 - 1) * 1.35, cy = (Math.floor(k / 3) - 1) * 1.35, s = .42;
+    const f = Math.floor(Math.random() * 6), u = rnd(-s, s), v = rnd(-s, s), w = (f % 2 ? s : -s);
+    let x, y, z; if (f < 2){ x = w; y = u; z = v; } else if (f < 4){ x = u; y = w; z = v; } else { x = u; y = v; z = w; }
+    p.set([cx + x, cy + y, z], i * 3);
+  }
+  return p;
+}
+const shapes = [crown(), screen(), galaxy(), brain(), cubes()];
+const scatter = new Float32Array(N * 3);
+for (let i = 0; i < N; i++){ const v = new THREE.Vector3().randomDirection().multiplyScalar(rnd(4, 12)); scatter.set([v.x, v.y, v.z], i * 3); }
+
+const geo = new THREE.BufferGeometry();
+const pos = new Float32Array(scatter);
+const from = new Float32Array(scatter);
+const seed = new Float32Array(N);
+for (let i = 0; i < N; i++) seed[i] = Math.random();
+geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+
+const mat = new THREE.ShaderMaterial({
+  transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+  uniforms:{ uTime:{value:0}, uPx:{value:renderer.getPixelRatio()}, uSize:{value:mobile ? 38 : 46}, uDim:{value:1} },
+  vertexShader:`
+    attribute float aSeed; uniform float uTime, uPx, uSize; varying float vSeed; varying float vDepth;
+    void main(){
+      vec3 p = position;
+      p += .035 * vec3(sin(uTime*1.3 + aSeed*40.), cos(uTime*1.1 + aSeed*31.), sin(uTime*.9 + aSeed*17.));
+      vec4 mv = modelViewMatrix * vec4(p,1.);
+      gl_Position = projectionMatrix * mv;
+      float tw = .6 + .4 * sin(uTime*2.2 + aSeed*60.);
+      gl_PointSize = uSize * uPx * (.35 + .65*aSeed) * tw / -mv.z;
+      vSeed = aSeed; vDepth = -mv.z;
+    }`,
+  fragmentShader:`
+    uniform float uDim; varying float vSeed; varying float vDepth;
+    void main(){
+      vec2 c = gl_PointCoord - .5; float d = length(c);
+      float a = smoothstep(.5, .0, d); a *= a;
+      vec3 vio = vec3(.545,.361,.965), lav = vec3(.85,.80,1.), gold = vec3(.96,.78,.42);
+      vec3 col = mix(vio, lav, smoothstep(.35,.9,vSeed));
+      col = mix(col, gold, step(.94, vSeed));
+      float fog = smoothstep(16., 6., vDepth);
+      gl_FragColor = vec4(col * a * 1.25 * uDim * fog, 1.);
+    }`
+});
+const points = new THREE.Points(geo, mat);
+const group = new THREE.Group(); group.add(points); scene.add(group);
+
+/* soft halo behind the shape */
+const halo = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShaderMaterial({
+  transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, uniforms:{uDim:{value:1}},
+  vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`uniform float uDim; varying vec2 vUv; void main(){ float d=length(vUv-.5); float a=smoothstep(.5,.0,d); gl_FragColor=vec4(vec3(.33,.13,.75)*a*a*.55*uDim,1.); }`
+}));
+halo.position.z = -3; scene.add(halo);
+
+/* ---- morph control ---- */
+let target = 0, morphT = 1, morphDur = 2.2;
+const tgtArr = new Float32Array(shapes[0]);
+function morphTo(k){
+  if (k === target && morphT < 1) return;
+  target = k; from.set(pos); tgtArr.set(shapes[k]); morphT = 0;
+}
+// first assembly from scatter
+from.set(scatter); tgtArr.set(shapes[0]); morphT = 0; morphDur = 3.2;
+
+const sections = [...document.querySelectorAll('[data-shape]')];
+const io = new IntersectionObserver(es => {
+  es.forEach(e => { if (e.isIntersecting){ morphDur = 2.2; morphTo(+e.target.dataset.shape); } });
+}, {rootMargin:'-45% 0px -45% 0px'});
+sections.forEach(s => io.observe(s));
+
+/* ---- layout: shape sits right of the hero text on desktop, behind content elsewhere ---- */
+let anchorX = 0, anchorY = 0, baseScale = 1, dim = 1;
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+resize(); addEventListener('resize', resize);
+function placement(){
+  const w = innerWidth, y = scrollY, h = innerHeight, heroP = Math.min(1, y / (h * .8));
+  const desk = w >= 860;
+  const hx = desk ? 2.55 : 0, hy = desk ? -.1 : 1.15, hs = desk ? 1 : .78;
+  const ox = desk ? 2.2 : 0, oy = 0, os = desk ? .85 : .7;
+  anchorX = hx + (ox - hx) * heroP; anchorY = hy + (oy - hy) * heroP; baseScale = hs + (os - hs) * heroP;
+  // dim behind text-heavy sections, full in hero/offer
+  const onHero = y < h * .5; dim = onHero ? 1 : (target === 1 ? .55 : .4);
+}
+
+/* ---- pointer parallax ---- */
+let mx = 0, my = 0, tmx = 0, tmy = 0;
+addEventListener('pointermove', e => { tmx = e.clientX / innerWidth - .5; tmy = e.clientY / innerHeight - .5; }, {passive:true});
+
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+let last = performance.now(), running = true, acc = 0;
+document.addEventListener('visibilitychange', () => { running = !document.hidden; if (running){ last = performance.now(); loop(); } });
+function loop(){
+  if (!running) return;
+  const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
+  acc += dt;
+  placement();
+  if (morphT < 1){
+    morphT = Math.min(1, morphT + dt / morphDur);
+    for (let i = 0; i < N; i++){
+      const d = seed[i] * .35;                         // staggered per particle
+      let k = Math.min(1, Math.max(0, (morphT - d) / (1 - .35))); k = ease(k);
+      const j = i * 3;
+      // swirl on the way
+      const sw = Math.sin(k * Math.PI) * (.6 + seed[i]);
+      pos[j]   = from[j]   + (tgtArr[j]   - from[j])   * k + Math.cos(seed[i]*20.) * sw * .25;
+      pos[j+1] = from[j+1] + (tgtArr[j+1] - from[j+1]) * k + sw * .15;
+      pos[j+2] = from[j+2] + (tgtArr[j+2] - from[j+2]) * k + Math.sin(seed[i]*20.) * sw * .25;
+    }
+    geo.attributes.position.needsUpdate = true;
+  }
+  mx += (tmx - mx) * .05; my += (tmy - my) * .05;
+  group.position.x += (anchorX - group.position.x) * .08;
+  group.position.y += (anchorY - group.position.y) * .08;
+  const s = group.scale.x + (baseScale - group.scale.x) * .08; group.scale.setScalar(s);
+  const spin = target === 1 ? 0 : acc * (target === 2 ? .12 : .22);
+  group.rotation.y = spin + mx * .6 + (target === 1 ? Math.sin(acc * .5) * .25 : 0);
+  group.rotation.x = (target === 0 ? .32 : target === 2 ? .55 : 0) + my * .35;
+  halo.position.x = group.position.x; halo.position.y = group.position.y;
+  mat.uniforms.uDim.value += (dim - mat.uniforms.uDim.value) * .06;
+  halo.material.uniforms.uDim.value = mat.uniforms.uDim.value;
+  mat.uniforms.uTime.value = acc;
+  renderer.render(scene, camera);
+  if (!RM) requestAnimationFrame(loop);
+}
+if (RM){ morphT = 1; pos.set(shapes[0]); geo.attributes.position.needsUpdate = true; }
+loop();
+if (RM) addEventListener('scroll', () => requestAnimationFrame(loop), {passive:true});
+window.__stageReady = true;
+</script>
+</body>
+</html>
